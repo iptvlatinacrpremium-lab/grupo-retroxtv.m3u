@@ -1,4 +1,5 @@
 #EXTM3U
+#EXTINF:-1 tvg-logo="".GRUPO RETROTV 
 https://grupo-RETROXTV.com
 #EXTINF:-1 tvg-logo="https://retroxtv.com/retrox_tv.png",RETROTV 4k
 https://183.giatvcdn.com/giatv/giatv-tvtvtv/tvtvtv/chunks.m3u8

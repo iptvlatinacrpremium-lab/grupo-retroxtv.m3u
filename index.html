@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GRUPO RETROTV CR · Reproductor Multimedia</title>
+  <link rel="icon" href="assets/logo.jpg" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/logo.jpg" alt="GRUPO RETROTV CR" class="brand-logo" />
+      <div class="brand-text">
+        <h1>GRUPO RETROTV <span>CR</span></h1>
+        <p>Reproductor multimedia web interno</p>
+      </div>
+    </div>
+    <div class="engine-status" id="engine-status" data-state="idle">
+      <span class="dot"></span>
+      <span id="engine-status-text">Motor en espera</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel sidebar">
+      <div class="panel-head">
+        <h2>Canales</h2>
+        <span class="count" id="channel-count">0</span>
+      </div>
+
+      <div class="playlist-form">
+        <label for="playlist-url">Lista M3U</label>
+        <div class="input-row">
+          <input id="playlist-url" type="url" spellcheck="false" placeholder="https://…/lista.m3u" />
+          <button id="load-playlist" class="btn btn-primary" type="button">Cargar</button>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="proxy-toggle" />
+          <span>Proxy CORS (lista y archivos directos)</span>
+        </label>
+      </div>
+
+      <div class="search-row">
+        <input id="channel-search" type="search" placeholder="Buscar canal…" spellcheck="false" />
+      </div>
+
+      <ul class="channel-list" id="channel-list">
+        <li class="empty">Cargando lista…</li>
+      </ul>
+    </aside>
+
+    <section class="panel stage-panel">
+      <div class="stage">
+        <video id="video" playsinline controls preload="metadata"></video>
+        <div class="stage-overlay" id="stage-overlay">
+          <img src="assets/logo.jpg" alt="" class="stage-logo" />
+          <p id="overlay-title">Selecciona un canal para reproducir</p>
+          <p class="overlay-sub" id="overlay-sub">Decodificador HW · HW+ · HLS</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="decoder-picker" role="group" aria-label="Selector de decodificación">
+          <span class="picker-label">Decodificador</span>
+          <div class="segmented" id="decoder-picker">
+            <button type="button" data-decoder="hw" class="active">
+              <strong>HW</strong><small>Hardware</small>
+            </button>
+            <button type="button" data-decoder="hwplus">
+              <strong>HW+</strong><small>Hardware Plus</small>
+            </button>
+            <button type="button" data-decoder="hls">
+              <strong>HLS</strong><small>Software / nativo</small>
+            </button>
+          </div>
+        </div>
+        <div class="now-playing">
+          <span class="np-label">Reproduciendo</span>
+          <span class="np-name" id="now-playing">—</span>
+          <span class="np-detail" id="now-playing-detail">Sin canal activo</span>
+        </div>
+      </div>
+
+      <p class="decoder-hint" id="decoder-hint"></p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Compatible: HLS · M3U8 · MP4 · MP3 · WebM · TS · MPEG-DASH</span>
+    <span id="playlist-meta">Lista no cargada</span>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

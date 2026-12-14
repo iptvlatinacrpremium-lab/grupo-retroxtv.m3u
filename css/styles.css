@@ -200,6 +200,15 @@ input[type="search"]:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rg
 .btn:active { transform: translateY(1px); }
 .btn:disabled { opacity: 0.55; cursor: default; }
 
+.btn-ghost {
+  width: 100%;
+  background: transparent;
+  border-color: var(--line);
+  color: var(--silver);
+  font-size: 12px;
+  padding: 8px 12px;
+}
+
 .btn-primary {
   background: linear-gradient(180deg, var(--blue-bright), var(--blue));
   border-color: rgba(61, 134, 240, 0.6);
@@ -286,6 +295,20 @@ input[type="search"]:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rg
 }
 
 .channel-meta { font-size: 11px; color: var(--muted); }
+
+.link-badge {
+  margin-left: auto;
+  align-self: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 10px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.link-badge.ok { color: #7fe0a8; border-color: rgba(80, 220, 140, 0.45); background: rgba(40, 160, 90, 0.14); }
+.link-badge.fail { color: #ffb3b8; border-color: rgba(236, 58, 69, 0.45); background: rgba(200, 23, 42, 0.14); }
 
 /* -------------------------------- Escena -------------------------------- */
 

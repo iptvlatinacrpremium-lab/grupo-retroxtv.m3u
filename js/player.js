@@ -3,7 +3,7 @@
  * a la URL del canal y reporta el estado a la interfaz.
  */
 import { getDecoder, hlsConfig } from "./decoders.js";
-import { isHlsUrl, streamUrl } from "./m3u.js";
+import { isHlsUrl } from "./m3u.js";
 
 const HLS_CDN = "https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js";
 let hlsLoader = null;
@@ -27,7 +27,6 @@ export class Player {
     this.onStatus = onStatus;
     this.channel = null;
     this.decoderId = "hw";
-    this.proxy = false;
     this.hls = null;
     this.engineLabel = "";
 
@@ -58,10 +57,13 @@ export class Player {
     this.decoderId = decoderId;
     this.engineLabel = "";
     const decoder = getDecoder(decoderId);
-    const url = streamUrl(channel.url, { proxy: this.proxy });
+    const url = channel.url;
     this.report("loading", `Iniciando con decodificador ${decoder.label}…`);
 
     try {
+      if (location.protocol === "https:" && channel.url.startsWith("http://")) {
+        throw new Error("Este canal usa http:// y el navegador lo bloquea desde https://");
+      }
       if (!isHlsUrl(channel.url)) {
         this.playDirect(url, resumeAt);
         return;
@@ -136,7 +138,11 @@ export class Player {
   async attemptPlay() {
     try {
       await this.video.play();
-    } catch {
+    } catch (error) {
+      if (error?.name !== "NotAllowedError") {
+        this.report("error", "No se pudo abrir el stream");
+        return;
+      }
       this.video.muted = true;
       try {
         await this.video.play();
@@ -160,11 +166,6 @@ export class Player {
     }
     const resumeAt = Number.isFinite(this.video.currentTime) ? this.video.currentTime : 0;
     await this.play(this.channel, decoderId, { resumeAt });
-  }
-
-  setProxy(enabled) {
-    this.proxy = enabled;
-    if (this.channel) this.play(this.channel, this.decoderId);
   }
 
   destroyEngine() {

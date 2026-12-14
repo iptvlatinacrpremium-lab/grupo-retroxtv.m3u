@@ -20,6 +20,10 @@ https://raw.githubusercontent.com/iptvlatinacrpremium-lab/grupo-retroxtv.m3u/ref
 
 Puedes pegar otra URL M3U en el campo **Lista M3U** y pulsar **Cargar**.
 
+El botón **Verificar enlaces de los canales** comprueba en JavaScript cada URL de la
+lista y marca el canal con su estado (`HTTP 200`, `No accesible`, `http:// bloqueado`),
+más un resumen `n/m enlaces responden` en el pie.
+
 ## Decodificadores
 
 | Modo | Motor | Cuándo usarlo |
@@ -32,8 +36,20 @@ Al cambiar de decodificador el canal se reinicia conservando la posición.
 Si el navegador bloquea el autoplay con sonido, el reproductor arranca
 silenciado y puedes activar el audio en los controles.
 
-El interruptor **Proxy CORS** reintenta la lista y los archivos directos a través
-de un proxy público cuando la fuente no envía cabeceras CORS.
+Los streams se reproducen siempre directo. Si la lista M3U remota no responde
+(por ejemplo GitHub devuelve 403 por límite de peticiones), el reproductor usa la
+copia `grupo-retroxtv.m3u` del repositorio y lo indica en el pie.
+
+## Publicación permanente (GitHub Pages)
+
+El reproductor es un sitio estático, así que se publica desde `main` sin servidor propio:
+
+1. En GitHub: **Settings → Pages → Source: GitHub Actions**.
+2. Cada push a `main` ejecuta `.github/workflows/pages.yml` y publica el reproductor en
+   `https://<usuario>.github.io/<repositorio>/`.
+
+Al estar publicado en `https://`, los canales cuyo stream es `http://` quedan bloqueados
+por el navegador (contenido mixto) y el reproductor lo avisa al seleccionarlos.
 
 ## Estructura
 

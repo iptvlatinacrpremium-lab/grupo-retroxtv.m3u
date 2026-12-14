@@ -2,12 +2,13 @@
  * Interfaz del reproductor: lista de canales, selector de decodificación
  * (HW / HW+ / HLS) y estado del motor.
  */
-import { loadPlaylist } from "./m3u.js";
+import { loadPlaylist, checkLink } from "./m3u.js";
 import { DECODERS, getDecoder } from "./decoders.js";
 import { Player } from "./player.js";
 
 const DEFAULT_PLAYLIST =
   "https://raw.githubusercontent.com/iptvlatinacrpremium-lab/grupo-retroxtv.m3u/refs/heads/main/grupo-retroxtv.m3u";
+const LOCAL_PLAYLIST = "grupo-retroxtv.m3u";
 const STORAGE_KEY = "retrotv-player";
 
 const els = {
@@ -16,7 +17,7 @@ const els = {
   search: document.getElementById("channel-search"),
   playlistUrl: document.getElementById("playlist-url"),
   loadButton: document.getElementById("load-playlist"),
-  proxy: document.getElementById("proxy-toggle"),
+  verifyButton: document.getElementById("verify-links"),
   video: document.getElementById("video"),
   overlay: document.getElementById("stage-overlay"),
   overlayTitle: document.getElementById("overlay-title"),
@@ -35,6 +36,7 @@ const state = {
   channels: [],
   activeUrl: "",
   filter: "",
+  linkStatus: {},
   decoder: saved.decoder in DECODERS ? saved.decoder : "hw",
 };
 
@@ -90,12 +92,19 @@ function renderChannels() {
       <span class="channel-body">
         <span class="channel-name">${escapeHtml(channel.name)}</span>
         <span class="channel-meta">${channel.group ? escapeHtml(channel.group) : "En directo"}</span>
-      </span>`;
+      </span>
+      ${linkBadge(channel.url)}`;
     button.addEventListener("click", () => selectChannel(channel));
     item.appendChild(button);
     fragment.appendChild(item);
   });
   els.list.appendChild(fragment);
+}
+
+function linkBadge(url) {
+  const result = state.linkStatus[url];
+  if (!result) return "";
+  return `<span class="link-badge ${result.ok ? "ok" : "fail"}" title="${escapeAttr(result.detail || "")}">${escapeHtml(result.label)}</span>`;
 }
 
 function escapeHtml(value) {
@@ -113,7 +122,44 @@ async function selectChannel(channel) {
   await player.play(channel, state.decoder);
 }
 
+/* ------------------------- Verificación de enlaces ----------------------- */
+
+async function verifyLinks() {
+  if (!state.channels.length) return;
+  els.verifyButton.disabled = true;
+  els.verifyButton.textContent = "Verificando…";
+  state.linkStatus = {};
+  renderChannels();
+
+  const queue = [...state.channels];
+  let ok = 0;
+  const worker = async () => {
+    while (queue.length) {
+      const channel = queue.shift();
+      const result = await checkLink(channel.url);
+      state.linkStatus[channel.url] = result;
+      if (result.ok) ok += 1;
+      renderChannels();
+    }
+  };
+  await Promise.all(Array.from({ length: 4 }, worker));
+
+  els.verifyButton.disabled = false;
+  els.verifyButton.textContent = "Verificar enlaces de los canales";
+  els.playlistMeta.textContent = `${ok}/${state.channels.length} enlaces responden`;
+}
+
 /* ------------------------------ Lista M3U ------------------------------- */
+
+function applyPlaylist(result, source, requestedUrl) {
+  state.channels = result.channels;
+  state.activeUrl = "";
+  state.linkStatus = {};
+  els.playlistUrl.value = requestedUrl;
+  els.playlistMeta.textContent = `${result.count} canal(es) · ${source}`;
+  persist({ playlistUrl: requestedUrl });
+  renderChannels();
+}
 
 async function loadFrom(url) {
   if (!url) return;
@@ -122,16 +168,18 @@ async function loadFrom(url) {
   els.playlistMeta.textContent = "Cargando lista…";
 
   try {
-    const result = await loadPlaylist(url, { proxy: els.proxy.checked });
-    state.channels = result.channels;
-    state.activeUrl = "";
-    els.playlistUrl.value = url;
-    els.playlistMeta.textContent = `${result.count} canal(es) · ${new URL(url).host}`;
-    persist({ playlistUrl: url });
-    renderChannels();
+    const result = await loadPlaylist(url);
+    applyPlaylist(result, new URL(url).host, url);
   } catch (error) {
-    els.playlistMeta.textContent = `No se pudo cargar la lista: ${error.message}`;
-    els.list.innerHTML = `<li class="empty">Error al cargar la lista M3U</li>`;
+    // Copia del repositorio: mantiene el reproductor operativo si la lista remota falla.
+    const localUrl = new URL(LOCAL_PLAYLIST, location.href).href;
+    const local = url === localUrl ? null : await loadPlaylist(localUrl).catch(() => null);
+    if (local) {
+      applyPlaylist(local, "copia local (la lista remota no respondió)", url);
+    } else {
+      els.playlistMeta.textContent = `No se pudo cargar la lista: ${error.message}`;
+      els.list.innerHTML = `<li class="empty">Error al cargar la lista M3U</li>`;
+    }
   } finally {
     els.loadButton.disabled = false;
     els.loadButton.textContent = "Cargar";
@@ -180,7 +228,7 @@ function renderStatus({ state: status, detail, decoder, channel }) {
   if (status === "error") {
     els.overlay.classList.remove("hidden");
     els.overlayTitle.textContent = "No se pudo reproducir el canal";
-    els.overlaySub.textContent = detail || "Prueba otro decodificador (HW+ o HLS) o activa el proxy CORS";
+    els.overlaySub.textContent = detail || "Prueba otro decodificador (HW+ o HLS) o revisa la URL del canal";
   } else if (status === "loading" || status === "buffering") {
     els.overlay.classList.remove("hidden");
     els.overlayTitle.textContent = STATUS_LABEL[status];
@@ -197,12 +245,9 @@ function renderStatus({ state: status, detail, decoder, channel }) {
 /* ------------------------------- Eventos -------------------------------- */
 
 els.loadButton.addEventListener("click", () => loadFrom(els.playlistUrl.value.trim()));
+els.verifyButton.addEventListener("click", verifyLinks);
 els.playlistUrl.addEventListener("keydown", (event) => {
   if (event.key === "Enter") loadFrom(els.playlistUrl.value.trim());
-});
-els.proxy.addEventListener("change", () => {
-  persist({ proxy: els.proxy.checked });
-  player.setProxy(els.proxy.checked);
 });
 els.search.addEventListener("input", () => {
   state.filter = els.search.value;
@@ -215,8 +260,6 @@ els.picker.addEventListener("click", (event) => {
 
 /* -------------------------------- Inicio -------------------------------- */
 
-els.proxy.checked = Boolean(saved.proxy);
-player.setProxy(els.proxy.checked);
 els.playlistUrl.value = saved.playlistUrl || DEFAULT_PLAYLIST;
 renderDecoderPicker();
 renderStatus({ state: "idle", detail: "", decoder: getDecoder(state.decoder), channel: null });
